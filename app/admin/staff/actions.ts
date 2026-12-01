@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type InviteState, requireAdmin } from "@/lib/auth";
@@ -9,9 +10,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { inviteSchema, staffUpdateSchema } from "@/lib/validation/auth";
 
-function inviteLink(properties: { hashed_token: string; redirect_to: string }) {
-  const site = new URL(properties.redirect_to).origin;
-  return `${site}/auth/confirm?token_hash=${properties.hashed_token}&type=invite`;
+/**
+ * Links an admin sends by hand use the address the admin is on (such as
+ * groupprograms.bodytrack.com.au), not Supabase's Site URL, which may still be its default.
+ */
+async function emailLink(properties: { hashed_token: string }, type: "invite" | "recovery") {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
+  return `${protocol}://${host}/auth/confirm?token_hash=${properties.hashed_token}&type=${type}`;
 }
 
 export async function inviteStaff(_: InviteState, formData: FormData): Promise<InviteState> {
@@ -37,7 +44,7 @@ export async function inviteStaff(_: InviteState, formData: FormData): Promise<I
       };
     }
     userId = data.user.id;
-    link = inviteLink(data.properties);
+    link = await emailLink(data.properties, "invite");
   } else {
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
     if (error) {
@@ -98,7 +105,39 @@ export async function createInviteLink(
   });
   if (linkError) return { error: "Could not create the link. Please try again." };
 
-  return { link: inviteLink(generated.properties) };
+  return { link: await emailLink(generated.properties, "invite") };
+}
+
+/**
+ * A one-time password-reset link for an active staff member, to send by hand when there's no
+ * email service. It leads to the usual reset page; the authenticator is still required.
+ */
+export async function createResetLink(
+  _: InviteState,
+  formData: FormData,
+): Promise<InviteState> {
+  await requireAdmin();
+  const id = z.uuid().parse(formData.get("id"));
+
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.getUserById(id);
+  if (error || !data.user.email) return { error: "Could not find that account." };
+  if (!data.user.email_confirmed_at) {
+    return { error: "This person hasn't accepted their invite yet. Create an invite link instead." };
+  }
+
+  // Audited first: no link leaves here without a record of who created it.
+  const supabase = await createClient();
+  const { error: auditError } = await supabase.rpc("record_reset_link", { p_staff_id: id });
+  if (auditError) return { error: dbErrorMessage(auditError, "Could not create the link.") };
+
+  const { data: generated, error: linkError } = await admin.auth.admin.generateLink({
+    type: "recovery",
+    email: data.user.email,
+  });
+  if (linkError) return { error: "Could not create the link. Please try again." };
+
+  return { link: await emailLink(generated.properties, "recovery") };
 }
 
 export async function resetAuthenticator(formData: FormData) {

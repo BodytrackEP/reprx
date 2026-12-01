@@ -890,6 +890,9 @@ isOneToOne: false
 "record_invite_link":
 { Args: { "p_staff_id": string }; Returns: undefined
                            },
+"record_reset_link":
+{ Args: { "p_staff_id": string }; Returns: undefined
+                           },
 "remove_class_item":
 { Args: { "p_item_id": number }; Returns: undefined
                            },

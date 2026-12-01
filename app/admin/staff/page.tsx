@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { resetAuthenticator, updateStaff } from "./actions";
 import { InviteForm } from "./invite-form";
-import { InviteLinkButton } from "./invite-link";
+import { InviteLinkButton, ResetLinkButton } from "./invite-link";
 
 const MFA_NOTICES: Record<string, string> = {
   reset: "Authenticator reset. They set up a new one the next time they sign in.",
@@ -90,6 +90,9 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
                     <div className="flex justify-end gap-3">
                       {member.is_active && isPending(member.id) && (
                         <InviteLinkButton staffId={member.id} name={member.display_name} />
+                      )}
+                      {member.is_active && !isPending(member.id) && (
+                        <ResetLinkButton staffId={member.id} name={member.display_name} />
                       )}
                       {enrolled.has(member.id) && (
                         <ConfirmButton

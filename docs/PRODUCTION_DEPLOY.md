@@ -16,7 +16,7 @@ The current site (`reprx.vercel.app`, formerly `reprx-iainroberts1980-ui.vercel.
 |---|---|---|
 | Supabase plan | **Pro**, in the practice's organisation | Daily backups, leaked-password protection and session controls. Free pauses idle projects and has no backups. |
 | Vercel plan | **Pro** | Hobby is for non-commercial use only. |
-| Web address | A subdomain the practice controls, such as `reprx.bodytrack.com.au`, plus access to its DNS | A stable address for staff, and for the email links. |
+| Web address | The practice's production address is **`groupprograms.bodytrack.com.au`**, plus access to its DNS | A stable address for staff, and for the email links. |
 | Email domain | A Mailgun **custom domain** (such as `mg.bodytrack.com.au`) on a paid plan, verified with DNS records | The sandbox only delivers to authorised addresses, so invites to new staff would never arrive. |
 | Sender address | Such as `reprx@bodytrack.com.au` | Replaces `jugsy@hotmail.com`. |
 | Password manager | Somewhere to store the database password and keys | They're shown once, and never go in chat, email or Git. |
@@ -109,8 +109,8 @@ These aren't in the code, so set each one by hand.
 - Optional: set the time-box or inactivity timeout to match your staff timeout decision. RepRx also enforces its own limit (12 hours by default, in `app_settings.staff_session_timeout_hours`).
 
 ### Authentication → URL Configuration
-- **Site URL:** the final address, such as `https://reprx.bodytrack.com.au`. Invite links, reset links and the **Create invite link** button all take their address from this setting, so it must be correct.
-- **Redirect URLs:** add `https://reprx.bodytrack.com.au/**`. Until your domain is live, also add the Vercel address from step 6, such as `https://reprx-prod.vercel.app/**`.
+- **Site URL:** `https://groupprograms.bodytrack.com.au`. Every email Supabase sends (invites, password resets) links to this address, so it must be correct. Links an admin creates by hand (**Create invite link**, **Create reset link**) use the address the admin is on instead.
+- **Redirect URLs:** add `https://groupprograms.bodytrack.com.au/**`. Until your domain is live, also add the Vercel address from step 6, such as `https://reprx-prod.vercel.app/**`.
 
 ### Authentication → Email Templates
 - **Invite user:** paste the whole of [supabase/templates/invite.html](../supabase/templates/invite.html).
@@ -188,7 +188,7 @@ Make a **second, separate Vercel project** from the same GitHub repo. The existi
 
 ## 7. Your own web address
 
-1. Vercel `reprx-prod` → **Settings → Domains → Add** `reprx.bodytrack.com.au`.
+1. Vercel `reprx-prod` → **Settings → Domains → Add** `groupprograms.bodytrack.com.au`.
 2. Add the DNS record Vercel shows (usually a CNAME to `cname.vercel-dns.com`) at your DNS provider.
 3. When Vercel shows **Valid configuration**, the HTTPS certificate is issued automatically.
 4. Back in Supabase prod → URL Configuration, make sure the **Site URL** is this address (step 4).

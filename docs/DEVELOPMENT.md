@@ -235,7 +235,7 @@ These aren't in Git, so remember them when anything changes:
 The full list of hosted settings, and the first-admin steps, are in [CLAUDE.md](../CLAUDE.md).
 
 ## 11. Not set up yet
-- **Production, part done.** The prod database (`bkoseiyuinefetphjrjw`, Sydney) has all migrations and `environment = 'prod'`. Still to do: its dashboard auth settings, first admin, a Vercel project with its keys, and its Site URL. The steps are in [PRODUCTION_DEPLOY.md](PRODUCTION_DEPLOY.md), and **no real clients go in until they're done**.
+- **Production, part done.** The site is live at `https://groupprograms.bodytrack.com.au` on the prod database (`bkoseiyuinefetphjrjw`, Sydney), with all migrations and `environment = 'prod'`. Still to check: its dashboard auth settings and Site URL, and an email service. The steps are in [PRODUCTION_DEPLOY.md](PRODUCTION_DEPLOY.md), and **no real clients go in until they're done**.
 - **Preview deployments.** The variables aren't set for Preview.
 - **Your own email domain in Mailgun,** so email reaches real staff.
 - **The final cleanup migration,** dropping the old program and RM tables, which is waiting for the owner's go-ahead.

@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
-import { admin, enrolTotp, PASSWORD, signInFully } from "./support";
+import { admin, enrolTotp, PASSWORD, signInFully, signInWithPassword, totp } from "./support";
+
+const NEW_PASSWORD = "another-long-passphrase";
 
 async function acceptInvite(page: Page, link: string) {
   await page.goto(link);
@@ -89,4 +91,48 @@ test("an existing account can't be invited by link", async ({ page }) => {
   await page.getByLabel("Staff email").fill(staff.email);
   await page.getByRole("button", { name: "Create invite link" }).last().click();
   await expect(page.getByText("That email already has an account.")).toBeVisible();
+});
+
+test("an admin creates a password reset link, and the authenticator is still required", async ({
+  page,
+  browser,
+}) => {
+  // The staff member, already set up with an authenticator, in their own browser.
+  const context = await browser.newContext();
+  const person = await context.newPage();
+  const staff = await signInFully(person, "ep");
+  await context.clearCookies();
+
+  await signInFully(page, "admin");
+  await page.goto("/admin/staff");
+  const row = page.getByRole("row").filter({ hasText: staff.email });
+  await row.getByRole("button", { name: /Create password reset link/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Create link" }).click();
+  const link = await page.getByRole("textbox", { name: "Password reset link" }).inputValue();
+
+  // The link uses the address the admin is on, not Supabase's Site URL.
+  expect(new URL(link).origin).toBe(new URL(page.url()).origin);
+  expect(link).toContain("type=recovery");
+
+  await person.goto(link);
+  await person.getByRole("button", { name: "Continue" }).click();
+  await expect(person).toHaveURL(/\/reset-password$/);
+  await person.getByLabel("New password").fill(NEW_PASSWORD);
+  await person.getByLabel("Confirm password").fill(NEW_PASSWORD);
+  await person.getByLabel("6-digit code").fill(totp(staff.secret));
+  await person.getByRole("button", { name: "Save new password" }).click();
+  await expect(person).toHaveURL(/\/admin$/);
+
+  // Used once, it doesn't work again.
+  await context.clearCookies();
+  await person.goto(link);
+  await person.getByRole("button", { name: "Continue" }).click();
+  await expect(person).not.toHaveURL(/\/reset-password$/);
+
+  // The new password works.
+  await signInWithPassword(person, staff.email, NEW_PASSWORD);
+  await context.close();
+
+  await page.goto("/admin/audit?table=staff");
+  await expect(page.getByRole("row").filter({ hasText: "reset_link_created" }).first()).toBeVisible();
 });
